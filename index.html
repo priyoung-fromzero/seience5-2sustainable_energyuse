@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>에너지 이용 놀이</title>
+<style>
+:root{--bg:#FFF8E7;--ink:#2b2b2b;--green:#2E7D32;--red:#D84315;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overscroll-behavior:none}
+body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;background:var(--bg);color:var(--ink);font-size:20px;touch-action:manipulation}
+button{font-family:inherit;font-size:inherit;cursor:pointer;border:none;border-radius:16px;padding:14px 22px;font-weight:800;touch-action:manipulation;transition:transform .08s}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{font-family:inherit;font-size:20px;border:3px solid #999;border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink)}
+textarea{resize:vertical;width:100%}
+.btn{background:#fff;border:3px solid #333;color:#333}
+.btn.primary{background:var(--green);color:#fff;border-color:#1B5E20}
+.btn.danger{background:#fff;color:var(--red);border-color:var(--red)}
+.btn.small{padding:8px 14px;font-size:17px;border-radius:12px}
+.screen{display:none;min-height:100%}
+.screen.active{display:flex}
+h1{margin:0 0 6px;font-size:40px}
+h2{margin:18px 0 10px;font-size:26px}
+
+/* ---------- 시작 화면 ---------- */
+#setup{align-items:center;justify-content:center;padding:20px}
+.card{background:#fff;border:4px solid #333;border-radius:28px;padding:28px 32px;max-width:760px;width:100%}
+.sub{color:#555;font-size:19px;margin-bottom:10px}
+.count-btns{display:flex;gap:10px;flex-wrap:wrap}
+.count-btns button{flex:1;min-width:90px;font-size:30px;padding:18px 8px;background:#fff;border:4px solid #333;color:#333}
+.count-btns button.on{background:#FFD54F}
+.prow{display:flex;align-items:center;gap:12px;margin:10px 0;flex-wrap:wrap}
+.prow .pn{width:34px;font-weight:900;font-size:24px}
+.prow input{flex:1;min-width:150px;font-size:24px;font-weight:700}
+.swatches{display:flex;gap:6px;flex-wrap:wrap}
+.sw{width:44px;height:44px;border-radius:50%;padding:0;border:3px solid #fff;outline:3px solid #ccc}
+.sw.on{outline:5px solid #222}
+.start-row{display:flex;gap:12px;margin-top:22px}
+.start-row .primary{flex:1;font-size:30px;padding:20px}
+
+/* ---------- 게임 화면 ---------- */
+#game{gap:14px;padding:12px;height:100vh}
+.board-wrap{flex:1;min-width:0;height:100%;display:flex;flex-direction:column}
+.board-title{font-size:26px;font-weight:900;margin:0 0 8px 4px}
+.board{flex:1;display:grid;gap:6px;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:repeat(var(--rows),minmax(0,1fr));min-height:0}
+.cell{position:relative;border:3px solid rgba(0,0,0,.28);border-radius:14px;padding:4px 6px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.cell.c0{background:#FFE07A}.cell.c1{background:#A5D86E}.cell.c2{background:#8FD0F2}.cell.c3{background:#FFB066}
+.cell.start{background:#FF8A80}.cell.finish{background:#FF8A80}
+.cell .num{font-size:22px;font-weight:900;line-height:1;color:rgba(0,0,0,.7)}
+.cell .txt{font-size:12px;line-height:1.25;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;font-weight:600}
+.cell.start .txt,.cell.finish .txt{font-size:24px;font-weight:900;-webkit-line-clamp:1;color:#b71c1c}
+.badge{position:absolute;top:4px;right:5px;font-size:13px;font-weight:900;background:#fff;border:2px solid #333;border-radius:8px;padding:0 5px;line-height:1.4}
+.toks{position:absolute;left:4px;right:4px;bottom:4px;display:flex;flex-wrap:wrap;gap:2px;justify-content:flex-end}
+.tok{width:28px;height:28px;border-radius:50%;border:3px solid #222;color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;text-shadow:0 0 2px #000}
+.tok.cur{width:36px;height:36px;font-size:16px;border-color:#fff;outline:3px solid #222;animation:bob 1s infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.cell.here{outline:5px solid #222;outline-offset:-2px}
+
+.side{width:330px;display:flex;flex-direction:column;gap:12px;height:100%;overflow:auto}
+.turn{border-radius:22px;padding:16px;color:#fff;text-align:center;border:4px solid #222;text-shadow:0 0 4px rgba(0,0,0,.6)}
+.turn .who{font-size:38px;font-weight:900;line-height:1.15;word-break:keep-all}
+.turn .lbl{font-size:20px;font-weight:700}
+.dice-box{background:#fff;border:4px solid #222;border-radius:22px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.dice{width:120px;height:120px;background:#fff;border:5px solid #333;border-radius:22px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:14px;gap:6px}
+.dice span.pip{background:#222;border-radius:50%}
+.dice.rolling{animation:spin .25s linear infinite}
+@keyframes spin{25%{transform:rotate(12deg)}75%{transform:rotate(-12deg)}}
+.roll-btn{width:100%;font-size:30px;padding:20px;background:#FFD54F;color:#222;border:4px solid #222}
+.roll-msg{font-size:22px;font-weight:800;min-height:30px}
+.plist{background:#fff;border:3px solid #222;border-radius:18px;padding:8px 12px}
+.pitem{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:20px;border-bottom:1px dashed #ccc}
+.pitem:last-child{border:none}
+.pitem .dot{width:26px;height:26px;border-radius:50%;border:3px solid #222;flex:none}
+.pitem .nm{flex:1;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pitem.cur{background:#FFF3C4;border-radius:10px}
+.side-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.side-btns button{flex:1}
+@media (max-width:1000px),(orientation:portrait){
+  #game{flex-direction:column;height:auto;min-height:100vh}
+  .board-wrap{height:62vh;flex:none}
+  .side{width:100%;height:auto;display:grid;grid-template-columns:1fr 1fr;align-items:stretch}
+  .plist,.side-btns{grid-column:1/-1}
+}
+
+/* ---------- 팝업 ---------- */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.overlay.show{display:flex}
+.modal{background:#fff;border:5px solid #222;border-radius:28px;padding:26px 28px;max-width:720px;width:100%;text-align:center;max-height:94vh;overflow:auto}
+.mhead{font-size:22px;font-weight:800;color:#555;margin-bottom:10px}
+.qtext{font-size:34px;font-weight:900;line-height:1.35;margin:10px 0 18px;word-break:keep-all}
+.qask{font-size:22px;margin-bottom:12px}
+.choices{display:flex;gap:14px}
+.choice{flex:1;font-size:26px;padding:22px 10px;line-height:1.3;color:#fff;border:4px solid #222}
+.choice.good{background:#43A047}.choice.bad{background:#E64A19}
+.big{font-size:40px;font-weight:900;margin:6px 0 10px}
+.movemsg{font-size:34px;font-weight:900;margin:16px 0;padding:14px;border-radius:18px}
+.movemsg.fw{background:#E8F5E9;color:#1B5E20}.movemsg.bw{background:#FBE9E7;color:#BF360C}
+.mbtns{display:flex;gap:12px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.mbtns button{font-size:26px;padding:16px 28px}
+.rank{display:flex;align-items:center;gap:12px;font-size:28px;font-weight:800;padding:8px 14px;border-bottom:2px dashed #ddd;text-align:left}
+
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:12px 22px;border-radius:14px;font-size:18px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:99}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- 시작 화면 -->
+<section id="setup" class="screen active">
+  <div class="card">
+    <h1 id="s-title">에너지 이용 놀이</h1>
+    <div class="sub">주사위를 굴려 칸을 이동하고, 도착한 칸의 행동이 에너지를 어떻게 이용한 예인지 맞혀 봐요!</div>
+    <h2>몇 명이 할까요?</h2>
+    <div class="count-btns">
+      <button data-n="1">1명</button>
+      <button data-n="2">2명</button>
+      <button data-n="3">3명</button>
+      <button data-n="4" class="on">4명</button>
+      <button data-n="5">5명</button>
+    </div>
+    <h2>이름과 말 색깔을 정해요</h2>
+    <div id="s-players"></div>
+    <div class="start-row">
+      <button class="btn primary" id="s-start">게임 시작! ▶</button>
+    </div>
+  </div>
+</section>
+
+<!-- 게임 화면 -->
+<section id="game" class="screen">
+  <div class="board-wrap">
+    <div class="board-title" id="g-title"></div>
+    <div class="board" id="g-board"></div>
+  </div>
+  <aside class="side">
+    <div class="turn" id="g-turn"><div class="lbl">지금 차례</div><div class="who">-</div></div>
+    <div class="dice-box">
+      <div class="dice" id="g-dice"></div>
+      <div class="roll-msg" id="g-msg">주사위를 굴려요!</div>
+      <button class="roll-btn" id="g-roll">🎲 주사위 굴리기</button>
+    </div>
+    <div class="plist" id="g-plist"></div>
+    <div class="side-btns">
+      <button class="btn small" id="g-full">⛶ 전체 화면</button>
+      <button class="btn small danger" id="g-home">처음으로</button>
+    </div>
+  </aside>
+</section>
+
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var COLORS = ['#E53935','#FB8C00','#FDD835','#43A047','#1E88E5','#3949AB','#8E24AA','#EC407A'];
+
+/* ===== 놀이판 (배포용: 수정 기능 없음) ===== */
+var DEFAULT_Q = {
+  3:['good','가까운 거리는 걸어서 다녀요.'],
+  4:['good','겨울철 실내 온도를 20℃로 맞춰요.'],
+  6:['bad','사용하지 않는 방의 전등을 켜 두었어요.'],
+  8:['good','지붕에 태양광 발전기를 설치해 전기를 만들어요.'],
+  9:['bad','냉장고 문을 열어 놓고 무엇을 먹을지 고민해요.'],
+  10:['good','엘리베이터 대신 계단을 이용해요.'],
+  12:['bad','양치하는 동안 물을 계속 틀어 놓아요.'],
+  14:['good','에어컨을 켤 때 창문과 문을 닫아요.'],
+  15:['bad','텔레비전을 켜 놓은 채 잠들었어요.'],
+  17:['good','사용하지 않는 전기 제품의 플러그를 뽑아요.'],
+  18:['good','바람을 이용한 풍력 발전으로 전기를 만들어요.'],
+  20:['bad','여름에 에어컨 온도를 18℃로 아주 낮게 맞춰요.'],
+  22:['good','에너지 소비 효율 1등급 제품을 사용해요.'],
+  23:['bad','겨울에 창문을 열어 놓고 난방을 해요.'],
+  24:['bad','가까운 거리도 자동차를 타고 가요.'],
+  26:['good','백열전구 대신 LED 전등을 사용해요.'],
+  27:['good','자전거를 타고 학교에 가요.'],
+  28:['bad','컴퓨터를 켜 둔 채 밖에 나가 놀아요.'],
+  30:['good','빨래를 모아서 한꺼번에 세탁해요.'],
+  32:['bad','충전이 끝났는데도 휴대 전화 충전기를 꽂아 두어요.'],
+  34:['good','버스나 지하철 같은 대중교통을 이용해요.'],
+  35:['bad','겨울에 실내에서 반소매 옷을 입고 난방 온도를 높여요.'],
+  37:['good','공장에서 버려지는 열을 모아 다시 이용해요.'],
+  39:['bad','냉장고에 음식을 빈틈없이 가득 채워 넣어요.'],
+  40:['good','창문에 단열 필름을 붙여 열이 빠져나가지 않게 해요.'],
+  41:['bad','헤어드라이어를 켜 둔 채 다른 일을 해요.']
+};
+function cellObj(type, text, answer, amount){
+  return {type:type, text:text||'', answer:answer||'good', amount:(amount===undefined?1:amount)};
+}
+function defaultBoard(){
+  var cells = [];
+  for (var i = 1; i <= 42; i++){
+    if (i === 1) cells.push(cellObj('start','출발'));
+    else if (i === 42) cells.push(cellObj('finish','도착'));
+    else if (DEFAULT_Q[i]) cells.push(cellObj('question', DEFAULT_Q[i][1], DEFAULT_Q[i][0], 1));
+    else cells.push(cellObj('normal',''));
+  }
+  return {title:'에너지 이용 놀이', cols:7, moveRule:'answer', cells:cells};
+}
+
+var board = defaultBoard();
+
+
+/* ===== 공통 ===== */
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(ch){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
+  });
+}
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+function show(id){
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+  $('#'+id).classList.add('active');
+  window.scrollTo(0,0);
+}
+var toastTimer;
+function toast(msg){
+  var t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 1800);
+}
+function openModal(html){ $('#modal').innerHTML = html; $('#overlay').classList.add('show'); return $('#modal'); }
+function closeModal(){ $('#overlay').classList.remove('show'); $('#modal').innerHTML = ''; }
+function rand6(){
+  if (window.crypto && crypto.getRandomValues){
+    var a = new Uint32Array(1); crypto.getRandomValues(a); return (a[0] % 6) + 1;
+  }
+  return Math.floor(Math.random()*6) + 1;
+}
+
+/* ===== 놀이판 그리기 ===== */
+function cellPos(i, n, cols){
+  var rows = Math.ceil(n / cols);
+  var r = Math.floor(i / cols);
+  var k = i % cols;
+  var c = (r % 2 === 0) ? k : (cols - 1 - k);
+  return {row: rows - r, col: c + 1};
+}
+function badge(c){
+  if (c.type === 'question') return '<span class="badge">?</span>';
+  if (c.type === 'mission') return '<span class="badge">★미션</span>';
+  if (c.type === 'move') return '<span class="badge">' + (c.amount > 0 ? '+' + c.amount : c.amount) + '</span>';
+  return '';
+}
+function renderBoard(el, b){
+  var n = b.cells.length, cols = b.cols, rows = Math.ceil(n / cols);
+  el.style.setProperty('--cols', cols);
+  el.style.setProperty('--rows', rows);
+  var h = '';
+  b.cells.forEach(function(c, i){
+    var p = cellPos(i, n, cols);
+    var cls = c.type === 'start' ? 'start' : c.type === 'finish' ? 'finish' : 'c' + (i % 4);
+    var label = c.type === 'start' ? '출발' : c.type === 'finish' ? '도착' : c.text;
+    h += '<div class="cell ' + cls + '" style="grid-row:' + p.row + ';grid-column:' + p.col + '">' +
+         '<div class="num">' + (i+1) + '</div>' + badge(c) +
+         '<div class="txt">' + esc(label) + '</div><div class="toks"></div></div>';
+  });
+  el.innerHTML = h;
+}
+
+/* ===== 시작 화면 ===== */
+var playerCount = 4;
+var setupPlayers = [];
+for (var si = 0; si < 5; si++) setupPlayers.push({name:'', color:COLORS[[0,4,3,2,6][si]]});
+
+function renderSetup(){
+  $('#s-title').textContent = board.title;
+  document.querySelectorAll('.count-btns button').forEach(function(b){
+    b.classList.toggle('on', +b.dataset.n === playerCount);
+  });
+  var h = '';
+  for (var i = 0; i < playerCount; i++){
+    var p = setupPlayers[i];
+    h += '<div class="prow"><div class="pn">' + (i+1) + '</div>' +
+         '<input data-i="' + i + '" maxlength="8" placeholder="' + (i+1) + '번 친구" value="' + esc(p.name) + '">' +
+         '<div class="swatches">';
+    COLORS.forEach(function(col){
+      h += '<button class="sw' + (p.color === col ? ' on' : '') + '" data-i="' + i + '" data-c="' + col + '" style="background:' + col + '" aria-label="색깔"></button>';
+    });
+    h += '</div></div>';
+  }
+  $('#s-players').innerHTML = h;
+}
+document.querySelectorAll('.count-btns button').forEach(function(b){
+  b.addEventListener('click', function(){ playerCount = +b.dataset.n; renderSetup(); });
+});
+$('#s-players').addEventListener('input', function(e){
+  if (e.target.tagName === 'INPUT') setupPlayers[+e.target.dataset.i].name = e.target.value;
+});
+$('#s-players').addEventListener('click', function(e){
+  var t = e.target;
+  if (!t.classList.contains('sw')) return;
+  var i = +t.dataset.i, col = t.dataset.c;
+  for (var j = 0; j < playerCount; j++){
+    if (j !== i && setupPlayers[j].color === col) setupPlayers[j].color = setupPlayers[i].color;
+  }
+  setupPlayers[i].color = col;
+  renderSetup();
+});
+$('#s-start').addEventListener('click', function(){
+  var list = [];
+  for (var i = 0; i < playerCount; i++){
+    var nm = (setupPlayers[i].name || '').trim() || ((i+1) + '번 친구');
+    list.push({name:nm, color:setupPlayers[i].color});
+  }
+  startGame(list);
+});
+
+/* ===== 게임 ===== */
+var players = [], turn = 0, busy = false, rankCount = 0, gameOver = false, lastPlayers = [];
+
+function startGame(list){
+  lastPlayers = list;
+  players = list.map(function(p){ return {name:p.name, color:p.color, pos:0, rank:0}; });
+  turn = 0; busy = false; rankCount = 0; gameOver = false;
+  $('#g-title').textContent = board.title;
+  renderBoard($('#g-board'), board);
+  $('#g-dice').innerHTML = diceHTML(1);
+  $('#g-msg').textContent = '주사위를 굴려요!';
+  show('game');
+  refresh();
+}
+function refresh(){
+  var el = $('#g-board');
+  el.querySelectorAll('.toks').forEach(function(t){ t.innerHTML = ''; });
+  players.forEach(function(p, i){
+    var cell = el.children[p.pos];
+    if (!cell) return;
+    var d = document.createElement('div');
+    d.className = 'tok' + (i === turn && !gameOver ? ' cur' : '');
+    d.style.background = p.color;
+    d.textContent = p.name.charAt(0);
+    d.title = p.name;
+    cell.querySelector('.toks').appendChild(d);
+  });
+  var cur = players[turn];
+  var tb = $('#g-turn');
+  tb.style.background = gameOver ? '#777' : cur.color;
+  tb.querySelector('.lbl').textContent = gameOver ? '놀이 끝' : '지금 차례';
+  tb.querySelector('.who').textContent = gameOver ? '수고했어요!' : cur.name;
+  var h = '';
+  players.forEach(function(p, i){
+    var where = p.rank ? '🏆 ' + p.rank + '등' : (p.pos + 1) + '번 칸';
+    h += '<div class="pitem' + (i === turn && !gameOver ? ' cur' : '') + '"><span class="dot" style="background:' + p.color + '"></span>' +
+         '<span class="nm">' + esc(p.name) + '</span><span>' + where + '</span></div>';
+  });
+  $('#g-plist').innerHTML = h;
+  $('#g-roll').disabled = busy || gameOver;
+}
+var PIPS = {1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
+function diceHTML(n){
+  var h = '';
+  for (var k = 1; k <= 9; k++) h += '<span class="' + (PIPS[n].indexOf(k) >= 0 ? 'pip' : '') + '"></span>';
+  return h;
+}
+async function rollDice(){
+  var d = $('#g-dice');
+  d.classList.add('rolling');
+  for (var f = 0; f < 10; f++){
+    d.innerHTML = diceHTML(rand6());
+    await sleep(70);
+  }
+  var n = rand6();
+  d.innerHTML = diceHTML(n);
+  d.classList.remove('rolling');
+  return n;
+}
+async function moveBy(p, steps){
+  var last = board.cells.length - 1;
+  var dir = steps > 0 ? 1 : -1;
+  var cnt = Math.abs(steps);
+  var el = $('#g-board');
+  for (var s = 0; s < cnt; s++){
+    var np = p.pos + dir;
+    if (np < 0 || np > last) break;
+    p.pos = np;
+    refresh();
+    await sleep(260);
+    if (p.pos === last) break;
+  }
+  var c = el.children[p.pos];
+  if (c){ c.classList.add('here'); setTimeout(function(){ c.classList.remove('here'); }, 900); }
+}
+function waitClick(modal, sel){
+  return new Promise(function(res){
+    modal.querySelectorAll(sel).forEach(function(b){
+      b.addEventListener('click', function(){ res(b.dataset.v); }, {once:true});
+    });
+  });
+}
+async function handleCell(p){
+  var i = p.pos, c = board.cells[i];
+  var head = '<div class="mhead">📍 ' + (i+1) + '번 칸 · <b style="color:' + p.color + '">' + esc(p.name) + '</b></div>';
+  var delta = 0, m;
+  if (c.type === 'question'){
+    m = openModal(head + '<div class="qtext">' + esc(c.text || '(내용 없음)') + '</div>' +
+      '<div class="qask">이 행동은 에너지를 어떻게 이용한 예일까요?</div>' +
+      '<div class="choices"><button class="choice good" data-v="good">🌱 지속가능하게<br>이용했어요</button>' +
+      '<button class="choice bad" data-v="bad">⚠️ 낭비하거나<br>함부로 이용했어요</button></div>');
+    var pick = await waitClick(m, '.choice');
+    var correct = pick === c.answer;
+    var amt = Math.abs(c.amount) || 1;
+    var dir = board.moveRule === 'correct' ? (correct ? 1 : -1) : (c.answer === 'good' ? 1 : -1);
+    m = openModal(head + '<div class="big">' + (correct ? '⭕ 정답이에요!' : '❌ 다시 생각해 봐요!') + '</div>' +
+      '<div style="font-size:24px">이 행동은 에너지를 <b>' + (c.answer === 'good' ? '지속가능하게 이용한' : '낭비하거나 함부로 이용한') + '</b> 예예요.</div>' +
+      '<div class="movemsg ' + (dir > 0 ? 'fw' : 'bw') + '">' + (dir > 0 ? '👉 ' + amt + '칸 앞으로!' : '👈 ' + amt + '칸 뒤로!') + '</div>' +
+      '<div class="mbtns"><button class="btn primary" data-v="ok">확인</button></div>');
+    await waitClick(m, 'button');
+    delta = dir * amt;
+  } else if (c.type === 'mission'){
+    m = openModal(head + '<div class="big">★ 미션!</div><div class="qtext">' + esc(c.text || '(내용 없음)') + '</div>' +
+      '<div class="mbtns"><button class="btn primary" data-v="ok">미션 완료!</button></div>');
+    await waitClick(m, 'button');
+  } else if (c.type === 'move' && c.amount){
+    var a = c.amount;
+    m = openModal(head + (c.text ? '<div class="qtext">' + esc(c.text) + '</div>' : '') +
+      '<div class="movemsg ' + (a > 0 ? 'fw' : 'bw') + '">' + (a > 0 ? '👉 ' + a + '칸 앞으로!' : '👈 ' + (-a) + '칸 뒤로!') + '</div>' +
+      '<div class="mbtns"><button class="btn primary" data-v="ok">확인</button></div>');
+    await waitClick(m, 'button');
+    delta = a;
+  } else if (c.type === 'normal' && c.text){
+    m = openModal(head + '<div class="qtext">' + esc(c.text) + '</div><div class="mbtns"><button class="btn primary" data-v="ok">확인</button></div>');
+    await waitClick(m, 'button');
+  }
+  closeModal();
+  if (delta) await moveBy(p, delta);
+}
+async function onFinish(p){
+  p.rank = ++rankCount;
+  refresh();
+  var remaining = players.filter(function(x){ return !x.rank; });
+  var m;
+  if (remaining.length <= 1){
+    if (remaining.length === 1) remaining[0].rank = ++rankCount;
+    gameOver = true;
+    return;
+  }
+  if (p.rank === 1){
+    m = openModal('<div class="big">🏆 ' + esc(p.name) + ' 우승!</div><div style="font-size:24px">가장 먼저 도착점에 도착했어요!</div>' +
+      '<div class="mbtns"><button class="btn primary" data-v="go">계속해서 순위 정하기</button><button class="btn" data-v="end">놀이 끝내기</button></div>');
+  } else {
+    m = openModal('<div class="big">🎉 ' + esc(p.name) + ' ' + p.rank + '등!</div>' +
+      '<div class="mbtns"><button class="btn primary" data-v="go">계속하기</button><button class="btn" data-v="end">놀이 끝내기</button></div>');
+  }
+  var v = await waitClick(m, 'button');
+  closeModal();
+  if (v === 'end'){
+    var rest = players.filter(function(x){ return !x.rank; }).sort(function(a,b){ return b.pos - a.pos; });
+    rest.forEach(function(x){ x.rank = ++rankCount; });
+    gameOver = true;
+  }
+}
+function showResults(){
+  refresh();
+  var sorted = players.slice().sort(function(a,b){ return a.rank - b.rank; });
+  var h = '<div class="big">🏁 놀이 결과</div>';
+  if (players.length === 1) h += '<div style="font-size:24px;margin-bottom:10px">' + esc(players[0].name) + ', 도착점에 도착했어요! 잘했어요!</div>';
+  sorted.forEach(function(p){
+    h += '<div class="rank"><span style="width:70px">' + (p.rank === 1 ? '🥇' : p.rank === 2 ? '🥈' : p.rank === 3 ? '🥉' : p.rank + '등') + '</span>' +
+         '<span class="dot" style="display:inline-block;width:30px;height:30px;border-radius:50%;border:3px solid #222;background:' + p.color + '"></span>' + esc(p.name) + '</div>';
+  });
+  h += '<div class="mbtns"><button class="btn primary" data-v="again">같은 친구들과 다시 하기</button><button class="btn" data-v="home">처음 화면</button></div>';
+  var m = openModal(h);
+  waitClick(m, 'button').then(function(v){
+    closeModal();
+    if (v === 'again') startGame(lastPlayers); else { show('setup'); renderSetup(); }
+  });
+}
+function nextTurn(){
+  for (var k = 1; k <= players.length; k++){
+    var t = (turn + k) % players.length;
+    if (!players[t].rank){ turn = t; return; }
+  }
+}
+$('#g-roll').addEventListener('click', async function(){
+  if (busy || gameOver) return;
+  busy = true; refresh();
+  var p = players[turn];
+  var last = board.cells.length - 1;
+  var n = await rollDice();
+  $('#g-msg').textContent = '🎲 ' + n + '! ' + n + '칸 이동';
+  await moveBy(p, n);
+  if (p.pos === last){
+    await onFinish(p);
+  } else {
+    await sleep(250);
+    await handleCell(p);
+    if (p.pos === last) await onFinish(p);
+  }
+  busy = false;
+  if (gameOver){ showResults(); return; }
+  nextTurn();
+  $('#g-msg').textContent = '주사위를 굴려요!';
+  refresh();
+});
+$('#g-home').addEventListener('click', function(){
+  if (confirm('놀이를 그만두고 처음 화면으로 갈까요?')){ closeModal(); show('setup'); renderSetup(); }
+});
+$('#g-full').addEventListener('click', function(){
+  var d = document.documentElement;
+  if (!document.fullscreenElement){ if (d.requestFullscreen) d.requestFullscreen().catch(function(){}); }
+  else if (document.exitFullscreen) document.exitFullscreen();
+});
+
+renderSetup();
+})();
+</script>
+</body>
+</html>
